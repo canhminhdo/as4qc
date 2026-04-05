@@ -1,0 +1,72 @@
+load ../qc.maude
+
+view Vect from TRIV to MAT is
+    sort Elt to Vect .
+endv
+
+fmod PNAT is
+    sorts ZeroP NzPNat PNat .
+    subsorts ZeroP NzPNat < PNat .
+    op 0 : -> ZeroP [ctor] .
+    op s : PNat -> NzPNat [ctor] .
+endfm
+
+fmod N-HOPE-TELEPORT is
+    pr QC .
+    pr PNAT .
+    pr SET{Vect} * (sort NeSet{Vect} to NeVectSet, sort Set{Vect} to VectSet) .
+
+    var GL : GateList .
+    var CS : CompSet .
+    var VS : VectSet .
+    var F : Float .
+    var V : Vect .
+    var N : PNat .
+
+    ops a b : -> NzCpx .
+    op errV : -> Vect .
+    op |psi> : -> Vect .
+    eq |psi> = (a . |0> + b . |1>) .
+    eq a * a ^* + b * b ^* = (1,0,0,0) .
+    --- eq |psi> = a . |0> .
+    --- eq a * a ^* = (1,0,0,0) .
+    --- eq |psi> = b . |1> .
+    --- eq b * b ^* = (1,0,0,0) .
+
+    op teleportProg : -> GateList .
+    eq teleportProg = H(1) CX(1,2) CX(0, 1) H(0) (P0(1) U (P1(1) X(2))) (P0(0) U (P1(0) Z(2))) .
+
+    op merge : CompSet -> VectSet .
+    eq merge(([V, F], CS)) = (if P(V,2,sizeV(V),|psi>) then |psi> else errV fi), merge(CS) .
+    eq merge(empty) = empty .
+
+    op execute : GateList VectSet -> CompSet .
+    op execute* : GateList Vect -> CompSet .
+    eq execute(GL, (V, VS)) = execute*(GL, V), execute(GL, VS) .
+    eq execute(GL, empty) = empty .
+    eq execute*(GL, V) = analyze([GL, V (x) |0> (x) |0>]) .
+
+    op n-hop-teleport : PNat -> VectSet .
+    eq n-hop-teleport(0) = merge(execute(teleportProg, |psi>)) .
+    eq n-hop-teleport(s(N)) = merge(execute(teleportProg, n-hop-teleport(N))) . 
+endfm
+
+red n-hop-teleport(0) == |psi> .
+red n-hop-teleport(s(0)) == |psi> .
+red n-hop-teleport(s(s(0))) == |psi> .
+red n-hop-teleport(s(s(s(0)))) == |psi> .
+
+fmod BASE-CASE is
+    pr N-HOPE-TELEPORT .
+endfm
+
+red n-hop-teleport(0) == |psi> .
+
+fmod INDUCTION-CASE is
+    pr N-HOPE-TELEPORT .
+    op n : -> PNat .
+    eq n-hop-teleport(n) = |psi> .
+endfm
+
+red n-hop-teleport(s(n)) == |psi> .
+
